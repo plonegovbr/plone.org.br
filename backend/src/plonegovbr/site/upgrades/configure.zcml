@@ -8,6 +8,7 @@
   <include package=".v20261108001" />
   <include package=".v20261113001" />
   <include package=".v20261120001" />
+  <include package=".v20261130001" />
 
   <!-- -*- extra stuff goes here -*- -->
 

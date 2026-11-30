@@ -1,0 +1,1 @@
+Devolve os títulos em português aos vocabulários do collective.casestudy, que os passos de atualização 2500 e 2600 do pacote trocaram pelos em inglês. O passo de atualização 20261130001 reimporta só os registros `casestudy.*` do perfil padrão. @ericof

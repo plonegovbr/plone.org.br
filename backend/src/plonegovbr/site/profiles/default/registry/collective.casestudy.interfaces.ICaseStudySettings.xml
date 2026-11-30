@@ -38,7 +38,7 @@
       [
         {"token": "edu", "title": "Universidade &amp; Educação"},
         {"token": "ngo", "title": "ONG &amp; Terceiro Setor"},
-        {"token": "gov", "title": "Governo  &amp; Setor Público"},
+        {"token": "gov", "title": "Governo &amp; Setor Público"},
         {"token": "finance", "title": "Finanças &amp; Setor Bancário"},
         {"token": "healthcare", "title": "Saúde &amp; Ciências da Vida"},
         {"token": "media", "title": "Mídia &amp; Publicação"},

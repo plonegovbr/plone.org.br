@@ -75,6 +75,7 @@ class TestUpgrade:
             (SOURCE, DESTINATION),
             (DESTINATION, "20261113001"),
             ("20261113001", "20261120001"),
+            ("20261120001", "20261130001"),
         ]
 
     def test_upgrades_identity(self):
