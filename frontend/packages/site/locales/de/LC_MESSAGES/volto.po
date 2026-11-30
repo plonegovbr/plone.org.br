@@ -10,3 +10,13 @@ msgstr ""
 "Content-Type: \n"
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: \n"
+
+#. Default: "Organizations"
+#: components/Affiliations/AffiliatedOrganizations
+msgid "affiliated_organizations_title"
+msgstr "Organisationen"
+
+#. Default: "People"
+#: components/Affiliations/AffiliatedProfiles
+msgid "affiliated_profiles_title"
+msgstr "Personen"

@@ -1,0 +1,21 @@
+.affiliations {
+  padding: var(--affiliations-padding, 2rem 0);
+
+  .affiliations-group {
+    width: 100%;
+    max-width: var(--affiliations-max-width, var(--default-container-width));
+    margin-right: auto;
+    margin-left: auto;
+  }
+
+  .affiliations-title {
+    margin-bottom: 1rem;
+  }
+  .organization-list {
+    .organization-link.with-logo {
+      > .organization-logo {
+        max-height: var(--organization-logo-max-height, 90px);
+      }
+    }
+  }
+}

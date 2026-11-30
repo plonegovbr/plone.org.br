@@ -15,3 +15,13 @@ msgstr ""
 "Language-Name: Português do Brasil\n"
 "Preferred-Encodings: utf-8\n"
 "Domain: volto\n"
+
+#. Default: "Organizations"
+#: components/Affiliations/AffiliatedOrganizations
+msgid "affiliated_organizations_title"
+msgstr "Organizações"
+
+#. Default: "People"
+#: components/Affiliations/AffiliatedProfiles
+msgid "affiliated_profiles_title"
+msgstr "Pessoas"
