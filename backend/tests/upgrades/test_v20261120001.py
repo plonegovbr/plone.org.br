@@ -54,10 +54,18 @@ class TestUpgrade:
             step["step"].doStep(self.setup_tool)
 
     def test_available(self):
-        """O site na versão de origem recebe exatamente este passo."""
+        """O site na versão de origem recebe este passo e o seguinte.
+
+        Os passos se encadeiam: o passo de 20261120001 para 20261130001 é
+        oferecido assim que o site chega ao destino, então a lista da origem
+        traz os dois.
+        """
         steps = self._steps()
 
-        assert [(s["ssource"], s["sdest"]) for s in steps] == [(SOURCE, DESTINATION)]
+        assert [(s["ssource"], s["sdest"]) for s in steps] == [
+            (SOURCE, DESTINATION),
+            (DESTINATION, "20261130001"),
+        ]
 
     def test_upgrades_identity(self):
         """Executá-lo leva o pas.plugins.identity à versão mais recente do perfil."""

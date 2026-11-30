@@ -56,6 +56,7 @@ class TestUpgrade:
         assert [(s["ssource"], s["sdest"]) for s in steps] == [
             (SOURCE, DESTINATION),
             (DESTINATION, "20261120001"),
+            ("20261120001", "20261130001"),
         ]
 
     def test_installs_formblock(self):

@@ -39,13 +39,13 @@
   "theme": "@kitconcept/volto-light-theme",
   "dependencies": {
     "@eeacms/volto-matomo": "7.0.1",
+    "@plone-collective/volto-casestudy": "2.0.0-alpha.6",
     "@plone-collective/volto-identity": "1.0.0-alpha.17",
-    "@plone-collective/volto-casestudy": "2.0.0-alpha.5",
-    "@simplesconsultoria/volto-videos": "1.0.0-alpha.5",
-    "@simplesconsultoria/volto-light-theme": "1.0.0-alpha.16",
     "@plone/volto-form-block": "1.0.0-alpha.4",
     "@plonegovbr/volto-code-block": "4.1.0",
-    "@plonegovbr/volto-social-media": "3.1.0"
+    "@plonegovbr/volto-social-media": "3.1.0",
+    "@simplesconsultoria/volto-light-theme": "1.0.0-alpha.16",
+    "@simplesconsultoria/volto-videos": "1.0.0-alpha.5"
   },
   "peerDependencies": {
     "react": "^18.2.0",
@@ -55,11 +55,12 @@
     "@plone/registry": "workspace:*",
     "@plone/scripts": "workspace:*",
     "@plone/types": "workspace:*",
+    "@testing-library/react": "^16.2.0",
     "@types/react": "^18.3.1",
     "@types/react-dom": "^18.3.1",
-    "typescript": "^5.7.3",
-    "@testing-library/react": "^16.2.0",
+    "react-intl": "3.12.1",
     "release-it": "^19.0.5",
+    "typescript": "^5.7.3",
     "vitest": "^3.1.2"
   }
 }

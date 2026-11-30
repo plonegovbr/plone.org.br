@@ -1,0 +1,19 @@
+body.contenttype-userprofile {
+  #view {
+    .profile-social-networks {
+      --social-network-icon-color-main: var(--accent-color);
+      max-width: var(--default-container-width) !important;
+      margin: 0 auto;
+    }
+    .ui.container {
+      &.identity-profile-view {
+        width: 100% !important;
+        max-width: var(--default-container-width) !important;
+        margin-top: 60px;
+        h1.documentFirstHeading {
+          margin: 30px 0px;
+        }
+      }
+    }
+  }
+}

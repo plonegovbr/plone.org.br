@@ -1,0 +1,1 @@
+Mostra as pessoas ligadas a uma Organization, com foto, no rodapé da página dela. No perfil de uma pessoa, mostra as redes sociais e as organizações abaixo do conteúdo. Os componentes `UserProfileList`, `UserProfileListItem`, `AffiliatedProfiles`, `AffiliatedOrganizations` e `ProfileSocialNetworks` são registrados em slots. @ericof

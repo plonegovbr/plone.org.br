@@ -1,0 +1,1 @@
+Tira o `-x` do `.SHELLFLAGS` do `Makefile`, para que as receitas não imprimam cada comando executado. @ericof

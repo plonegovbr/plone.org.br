@@ -7,4 +7,7 @@
       name="plonegovbr.site.summary_serializer_metadata"
       />
 
+  <!-- Organization, with its affiliated profiles -->
+  <adapter factory=".organization.SiteOrganizationJSONSerializer" />
+
 </configure>
