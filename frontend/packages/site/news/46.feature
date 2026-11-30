@@ -1,0 +1,1 @@
+Atualiza o volto-casestudy para 2.0.0-alpha.6 e configura o bloco Case Study Metadata: todas as seções na ordem padrão, menos o país, o campo "Desde" só com o ano, e organizações e prestadores pelo nome. Remove os estilos de reserva da lista de casos de uso, que passou a usar cards. @ericof

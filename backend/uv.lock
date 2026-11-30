@@ -782,7 +782,7 @@ wheels = [
 
 [[package]]
 name = "collective-casestudy"
-version = "2.0.0a5"
+version = "2.0.0a6"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "collective-multiworkflow" },
@@ -793,9 +793,9 @@ dependencies = [
     { name = "products-cmfplone" },
     { name = "pycountry" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/b3/e1/926d414c8f34b98d88d69f24ec726502b68d8ab7aef118f9626e93ed38f2/collective_casestudy-2.0.0a5.tar.gz", hash = "sha256:e42a0b6b9e8707d2553675c01eb69c045572c87112cea60fe010ce0af5376d4d", size = 1642201, upload-time = "2026-10-30T19:55:14.758Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/be/4b/b90e7c5c054e7b524e1c12df1bdffcc3b6de9417ba2adf7d72be199a6f27/collective_casestudy-2.0.0a6.tar.gz", hash = "sha256:702e9e3590b943bdaacf232abc15493f79408448d2fb403386c3ce927b977814", size = 1644725, upload-time = "2026-11-30T13:32:23.391Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/ea/3e/d55edcfd56e6fd781c2393d06ccc8756d55f5b269f0b5f576412ed01ba8a/collective_casestudy-2.0.0a5-py3-none-any.whl", hash = "sha256:e4a4124aff0fcdcb0da4fa1bdbf105f9fab29536b69898bdcc7fb5ff30b9078f", size = 1633673, upload-time = "2026-10-30T19:55:12.127Z" },
+    { url = "https://files.pythonhosted.org/packages/be/e2/48230e1807c21ba9417b1ed82f1e3e1bf465859dfa65cae004101c2f3ed5/collective_casestudy-2.0.0a6-py3-none-any.whl", hash = "sha256:2b7129e6ea2d43248e8f9227b0c62ec3b6e289b37c10267bef428ce7c1f66c85", size = 1635625, upload-time = "2026-11-30T13:32:22.007Z" },
 ]
 
 [[package]]
@@ -3842,7 +3842,7 @@ test = [
 
 [package.metadata]
 requires-dist = [
-    { name = "collective-casestudy", specifier = "==2.0.0a5" },
+    { name = "collective-casestudy", specifier = "==2.0.0a6" },
     { name = "pas-plugins-identity", specifier = "==1.0.0a17" },
     { name = "plone-api" },
     { name = "plone-exportimport", specifier = ">=2.2.0" },
