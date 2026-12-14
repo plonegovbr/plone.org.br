@@ -1,0 +1,73 @@
+name: Acceptance Workflow
+
+on:
+  workflow_call:
+    inputs:
+      node-version:
+        required: true
+        type: string
+      python-version:
+        required: true
+        type: string
+
+defaults:
+  run:
+    working-directory: ./frontend
+
+jobs:
+  acceptance:
+    name: "Run acceptance tests"
+    runs-on: ubuntu-latest
+    env:
+      UV_LOCKED: "1"
+    steps:
+      - name: Checkout codebase
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # The acceptance server runs from the backend app, with the add-on's
+      # own layer.
+      - name: Setup the backend
+        uses: plone/meta/.github/actions/setup_backend_uv@2.x
+        with:
+          python-version: ${{ inputs.python-version }}
+          working-directory: backend
+
+      - name: Setup the frontend
+        uses: plone/meta/.github/actions/setup_frontend@2.x
+        with:
+          node-version: ${{ inputs.node-version }}
+          working-directory: frontend
+
+      - name: Install Playwright browsers
+        run: make install-acceptance
+
+      # The frontend runs in seamless mode, as in production. Probe it at the
+      # host the tests browse: its proxy keeps the host of the first request.
+      - uses: JarvusInnovations/background-action@v2
+        name: Start Servers
+        with:
+          run: |
+            make -C frontend ci-acceptance-backend-start &
+            make -C frontend acceptance-frontend-prod-start &
+          wait-on: |
+            http-get://localhost:55001/plone
+            http://localhost:3000
+          tail: true
+          log-output-resume: stderr
+          wait-for: 10m
+          log-output: stderr,stdout
+          log-output-if: failure
+
+      - name: Run acceptance tests
+        run: make ci-acceptance-test
+
+      - name: Upload Playwright report and traces
+        uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-acceptance-report
+          path: |
+            frontend/playwright-report
+            frontend/acceptance/results

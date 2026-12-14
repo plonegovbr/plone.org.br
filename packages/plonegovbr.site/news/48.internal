@@ -1,0 +1,1 @@
+Muda para `packages/plonegovbr.site`, com seus testes; o projeto `backend` o instala por uma path source e guarda o lock file, as constraints e o pin do Plone, que passa para 6.2.3. A camada de aceitação ganha um virtual host monster, para o frontend rodar em modo seamless nos testes. @ericof

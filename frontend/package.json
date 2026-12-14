@@ -19,17 +19,19 @@
     "build:deps": "pnpm --filter @plone/registry --filter @plone/components build",
     "i18n": "pnpm --filter @plonegovbr/site i18n && VOLTOCONFIG=$(pwd)/volto.config.js pnpm --filter @plone/volto i18n",
     "test": "pnpm --filter @plonegovbr/site exec vitest",
-    "lint": "VOLTOCONFIG=$(pwd)/volto.config.js eslint --max-warnings=0 'packages/**/src/**/*.{js,jsx,ts,tsx}'",
-    "lint:fix": "VOLTOCONFIG=$(pwd)/volto.config.js eslint --fix 'packages/**/src/**/*.{js,jsx,ts,tsx}'",
-    "prettier": "prettier --check 'packages/**/src/**/*.{js,jsx,ts,tsx}'",
-    "prettier:fix": "prettier --write 'packages/**/src/**/*.{js,jsx,ts,tsx}' ",
-    "stylelint": "stylelint 'packages/**/src/**/*.{css,scss,less}' --allow-empty-input",
-    "stylelint:fix": "stylelint 'packages/**/src/**/*.{css,scss,less}' --fix --allow-empty-input",
+    "lint": "VOLTOCONFIG=$(pwd)/volto.config.js eslint --max-warnings=0 '../packages/site/src/**/*.{js,jsx,ts,tsx}'",
+    "lint:fix": "VOLTOCONFIG=$(pwd)/volto.config.js eslint --fix '../packages/site/src/**/*.{js,jsx,ts,tsx}'",
+    "prettier": "prettier --config .prettierrc --check '../packages/site/src/**/*.{js,jsx,ts,tsx}'",
+    "prettier:fix": "prettier --config .prettierrc --write '../packages/site/src/**/*.{js,jsx,ts,tsx}'",
+    "stylelint": "stylelint --config .stylelintrc '../packages/site/src/**/*.{css,scss,less}' --allow-empty-input",
+    "stylelint:fix": "stylelint --config .stylelintrc '../packages/site/src/**/*.{css,scss,less}' --fix --allow-empty-input",
     "dry-release": "pnpm --filter @plonegovbr/site dry-release",
     "release": "pnpm --filter @plonegovbr/site release",
     "release-major-alpha": "pnpm --filter @plonegovbr/site release-major-alpha",
     "release-alpha": "pnpm --filter @plonegovbr/site release-alpha",
     "storybook": "VOLTOCONFIG=$(pwd)/volto.config.js pnpm --filter @plone/volto storybook dev -p 6006 -c $(pwd)/.storybook",
+    "test:acceptance": "playwright test",
+    "test:acceptance:ui": "playwright test --ui",
     "storybook-build": "VOLTOCONFIG=$(pwd)/volto.config.js pnpm --filter @plone/volto build-storybook -c $(pwd)/.storybook"
   },
   "dependencies": {
@@ -48,12 +50,12 @@
       "webpack": "catalog:"
     },
     "ignoredBuiltDependencies": [
-      "@parcel/watcher"
+      "@parcel/watcher",
+      "cypress"
     ],
     "onlyBuiltDependencies": [
       "core-js",
       "core-js-pure",
-      "cypress",
       "es5-ext",
       "esbuild",
       "lightningcss-cli",

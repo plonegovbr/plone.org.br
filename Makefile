@@ -11,12 +11,15 @@ MAKEFLAGS+=--no-builtin-rules
 CURRENT_DIR:=$(shell dirname $(realpath $(lastword $(MAKEFILE_LIST))))
 GIT_FOLDER=$(CURRENT_DIR)/.git
 
-REPOSITORY_SETTINGS := $(shell uvx repoplone settings dump)
+# Settings of the repository, from repository.toml
+include repoplone.mk
+# $(call app,<app name>,<key>): one value of an app
+app = $(call setting,.apps[] | select(.name == "$(1)") | .$(2))
 
-PROJECT_NAME := $(shell echo '$(REPOSITORY_SETTINGS)' | jq -r '.name')
+PROJECT_NAME := $(call setting,.name)
 STACK_NAME=plone-org-br
-VOLTO_VERSION := $(shell echo '$(REPOSITORY_SETTINGS)' | jq -r '.frontend.volto_version')
-PLONE_VERSION := $(shell echo '$(REPOSITORY_SETTINGS)' | jq -r '.backend.base_package_version')
+VOLTO_VERSION := $(call app,frontend,volto_version)
+PLONE_VERSION := $(call app,backend,base_package_version)
 
 
 # We like colors
@@ -183,65 +186,32 @@ stack-rm:  ## Local Stack: Remove Services and Volumes
 ###########################################
 # Acceptance
 ###########################################
+# The acceptance backend runs the plonegovbr.site acceptance layer from the
+# backend app, and the Playwright tests live in frontend/acceptance.
 .PHONY: acceptance-backend-start
-acceptance-backend-start:
+acceptance-backend-start: ## Start the acceptance backend
 	@echo "Start acceptance backend"
 	$(MAKE) -C "./backend/" acceptance-backend-start
 
 .PHONY: acceptance-frontend-dev-start
-acceptance-frontend-dev-start:
+acceptance-frontend-dev-start: ## Start the acceptance frontend in development mode
 	@echo "Start acceptance frontend"
 	$(MAKE) -C "./frontend/" acceptance-frontend-dev-start
 
+.PHONY: acceptance-frontend-prod-start
+acceptance-frontend-prod-start: ## Start the acceptance frontend in production mode
+	@echo "Start acceptance frontend"
+	$(MAKE) -C "./frontend/" acceptance-frontend-prod-start
+
 .PHONY: acceptance-test
-acceptance-test:
+acceptance-test: ## Start the acceptance tests in interactive (UI) mode
 	@echo "Start acceptance tests in interactive mode"
 	$(MAKE) -C "./frontend/" acceptance-test
 
-# Build Docker images
-.PHONY: acceptance-frontend-image-build
-acceptance-frontend-image-build:
-	@echo "Build acceptance frontend image"
-	@docker build frontend -t plonegovbr/plone.org.br-frontend:acceptance -f frontend/Dockerfile --build-arg VOLTO_VERSION=$(VOLTO_VERSION)
-
-.PHONY: acceptance-backend-image-build
-acceptance-backend-image-build:
-	@echo "Build acceptance backend image"
-	@docker build backend -t plonegovbr/plone.org.br-backend:acceptance -f backend/Dockerfile.acceptance --build-arg PLONE_VERSION=$(PLONE_VERSION)
-
-.PHONY: acceptance-images-build
-acceptance-images-build: ## Build Acceptance frontend/backend images
-	$(MAKE) acceptance-backend-image-build
-	$(MAKE) acceptance-frontend-image-build
-
-.PHONY: acceptance-frontend-container-start
-acceptance-frontend-container-start:
-	@echo "Start acceptance frontend"
-	@docker run --rm -p 3000:3000 --name plone.org.br-frontend-acceptance --link plone.org.br-backend-acceptance:backend -e RAZZLE_API_PATH=http://localhost:55001/plone -e RAZZLE_INTERNAL_API_PATH=http://backend:55001/plone -d plonegovbr/plone.org.br-frontend:acceptance
-
-.PHONY: acceptance-backend-container-start
-acceptance-backend-container-start:
-	@echo "Start acceptance backend"
-	@docker run --rm -p 55001:55001 --name plone.org.br-backend-acceptance -d plonegovbr/plone.org.br-backend:acceptance
-
-.PHONY: acceptance-containers-start
-acceptance-containers-start: ## Start Acceptance containers
-	$(MAKE) acceptance-backend-container-start
-	$(MAKE) acceptance-frontend-container-start
-
-.PHONY: acceptance-containers-stop
-acceptance-containers-stop: ## Stop Acceptance containers
-	@echo "Stop acceptance containers"
-	@docker stop plone.org.br-frontend-acceptance
-	@docker stop plone.org.br-backend-acceptance
-
 .PHONY: ci-acceptance-test
-ci-acceptance-test:
+ci-acceptance-test: ## Run the acceptance tests in headless mode (servers must be running)
 	@echo "Run acceptance tests in CI mode"
-	$(MAKE) acceptance-containers-start
-	pnpm dlx wait-on --httpTimeout 20000 http-get://localhost:55001/plone http://localhost:3000
 	$(MAKE) -C "./frontend/" ci-acceptance-test
-	$(MAKE) acceptance-containers-stop
 
 ###########################################
 # Release

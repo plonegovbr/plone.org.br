@@ -1,18 +1,37 @@
 # syntax=docker/dockerfile:1
+# Built from the repository root: `docker build . -f backend/Dockerfile`.
+# The image ships the add-on plonegovbr.site, without the backend project.
 ARG PYTHON_VERSION=3.13
 FROM plone/server-builder:uv-${PYTHON_VERSION} AS builder
 
-COPY . /src
-WORKDIR /src
+# The backend project goes to /src/backend and the add-on to
+# /src/packages/plonegovbr.site, where the path source of
+# backend/pyproject.toml (`../packages/plonegovbr.site`) finds it.
+WORKDIR /src/backend
 
-# Install package
+# Install the dependencies from the lock file, without the local packages
+# (the container group in [dependency-groups] adds plone.app.upgrade and the
+# storage drivers)
 RUN --mount=type=cache,target=/root/.cache \
-    --mount=type=bind,source=mx.ini,target=mx.ini \
-    uv tool run mxdev[uv] -c mx.ini && \
+    --mount=type=bind,source=backend/uv.lock,target=uv.lock \
+    --mount=type=bind,source=backend/pyproject.toml,target=pyproject.toml \
     uv sync \
-        --no-dev \
-        --no-group test \
+        --frozen \
+        --no-default-groups \
         --group container \
+        --no-install-project \
+        --no-install-local
+
+COPY packages/plonegovbr.site /src/packages/plonegovbr.site
+COPY backend /src/backend
+
+# Install the add-on. `--no-install-project` leaves the backend project out.
+RUN --mount=type=cache,target=/root/.cache \
+    uv sync \
+        --locked \
+        --no-default-groups \
+        --group container \
+        --no-install-project \
         --no-editable
 
 # Move skeleton files to /app

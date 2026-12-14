@@ -168,7 +168,14 @@ Run unit tests.
 make test
 ```
 
-### Run Cypress tests
+### Run acceptance tests
+
+The acceptance tests use [Playwright](https://playwright.dev/) and live in `acceptance/tests`.
+Install the browser once.
+
+```shell
+make install-acceptance
+```
 
 Run each of these steps in separate terminal sessions.
 
@@ -179,16 +186,19 @@ make acceptance-frontend-dev-start
 ```
 
 In the second session, start the backend acceptance server.
+It runs the `plonegovbr.site` acceptance layer, from the backend app.
 
 ```shell
 make acceptance-backend-start
 ```
 
-In the third session, start the Cypress interactive test runner.
+In the third session, start the Playwright interactive test runner.
 
 ```shell
 make acceptance-test
 ```
+
+To run them headless, as the CI does, use `make ci-acceptance-test`.
 
 ## License
 

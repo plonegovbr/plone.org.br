@@ -56,24 +56,6 @@ on:
       volto-version:
         description: "Volto version to be used"
         value: ${{ jobs.config.outputs.volto-version }}
-      path-backend:
-        description: "Path to the backend package"
-        value: ${{ jobs.config.outputs.path-backend }}
-      path-frontend:
-        description: "Path to the frontend package"
-        value: ${{ jobs.config.outputs.path-frontend }}
-      path-root:
-        description: "Path to the root of the repository"
-        value: ${{ jobs.config.outputs.path-root }}
-      changelog-backend:
-        description: "Flag reporting if we should run changelog jobs for the backend"
-        value: ${{ jobs.config.outputs.changelog-backend }}
-      changelog-frontend:
-        description: "Flag reporting if we should run changelog jobs for the frontend"
-        value: ${{ jobs.config.outputs.changelog-frontend }}
-      changelog-repository:
-        description: "Flag reporting if we should run changelog jobs for the repository"
-        value: ${{ jobs.config.outputs.changelog-repository }}
       storybook-deploy:
         description: "Whether to deploy storybook or not"
         value: ${{ jobs.config.outputs.storybook-deploy }}
@@ -89,27 +71,22 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       acceptance: ${{ steps.filter.outputs.acceptance }}
-      backend: ${{ steps.filter.outputs.backend }}
+      backend: ${{ steps.filter.outputs.backend == 'true' || steps.filter.outputs.ci == 'true' }}
       cache: ${{ steps.filter.outputs.cache }}
       devops: ${{ steps.filter.outputs.devops }}
       docs: ${{ steps.filter.outputs.docs }}
-      frontend: ${{ steps.filter.outputs.frontend }}
+      frontend: ${{ steps.filter.outputs.frontend == 'true' || steps.filter.outputs.ci == 'true' }}
       base-tag: ${{ steps.vars.outputs.base-tag }}
-      image-name-prefix: ${{ steps.vars.outputs.image-name-prefix }}
-      plone-version: ${{ steps.vars.outputs.plone-version }}
-      volto-version: ${{ steps.vars.outputs.volto-version }}
+      image-name-prefix: ${{ steps.repoplone.outputs.image-name-prefix }}
+      plone-version: ${{ steps.repoplone.outputs.backend-version }}
+      volto-version: ${{ steps.repoplone.outputs.frontend-volto-version }}
       storybook-deploy: ${{ steps.vars.outputs.storybook-deploy }}
-      path-backend: ${{ steps.vars.outputs.path-backend }}
-      path-frontend: ${{ steps.vars.outputs.path-frontend }}
-      path-root: ${{ steps.vars.outputs.path-root }}
-      changelog-backend: ${{ steps.filter.outputs.changelog-backend }}
-      changelog-frontend: ${{ steps.filter.outputs.changelog-frontend }}
-      changelog-repository: ${{ steps.filter.outputs.changelog-repository }}
 
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-
+        with:
+          persist-credentials: false
 
       - name: Setup uv
         uses: plone/meta/.github/actions/setup_uv@2.x
@@ -117,34 +94,39 @@ jobs:
           python-version: ${{ inputs.python-version }}
           working-directory: '.'
 
+      # The apps, their versions, image names and watched paths come from
+      # repository.toml, through `repoplone settings github-outputs`. The
+      # version of repoplone is the one of repoplone.mk.
+      - name: Read the repository settings
+        id: repoplone
+        shell: bash
+        run: |
+          uvx --prerelease=allow --from "repoplone>=2.0.0a4" repoplone settings github-outputs >> "$GITHUB_OUTPUT"
+
       - name: Compute several vars needed for the CI
         id: vars
         shell: bash
         run: |
-          REPOSITORY_SETTINGS="$(uvx repoplone settings dump)"
-          # `repoplone` reports absolute paths, but the checks need them
-          # relative to the repository root.
-          ROOT="$(jq -r '.root_path' <<< "$REPOSITORY_SETTINGS")"
-          echo "image-name-prefix=$(jq -r '.container_images_prefix' <<< "$REPOSITORY_SETTINGS")" >> "$GITHUB_OUTPUT"
-          echo "plone-version=$(jq -r '.backend.base_package_version' <<< "$REPOSITORY_SETTINGS")" >> "$GITHUB_OUTPUT"
-          echo "volto-version=$(jq -r '.frontend.volto_version' <<< "$REPOSITORY_SETTINGS")" >> "$GITHUB_OUTPUT"
           echo "base-tag=sha-$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
-          echo "path-backend=$(jq -r '.backend.path' <<< "$REPOSITORY_SETTINGS" | sed "s|^${ROOT}/||")" >> "$GITHUB_OUTPUT"
-          echo "path-frontend=$(jq -r '.frontend.path' <<< "$REPOSITORY_SETTINGS" | sed "s|^${ROOT}/||")" >> "$GITHUB_OUTPUT"
-          echo "path-root=." >> "$GITHUB_OUTPUT"
           echo "storybook-deploy=${{ github.event.repository.private == false }}" >> $GITHUB_OUTPUT
 
+      # One filter per app, from repoplone (its folder and the folders of its
+      # packages), plus the folders no app owns. A change to the workflows or
+      # to repository.toml runs every job.
       - uses: dorny/paths-filter@v4.0.3
         id: filter
         with:
           filters: |
+            ${{ steps.repoplone.outputs.paths-filter }}
+            ci:
+              - '.github/workflows/*'
+              - 'repository.toml'
+              - 'repoplone.mk'
             acceptance:
               - '.github/workflows/*'
               - 'backend/**'
               - 'frontend/**'
-            backend:
-              - 'backend/**'
-              - '.github/workflows/backend*'
+              - 'packages/**'
             cache:
               - 'devops/varnish/**'
               - '.github/workflows/varnish*'
@@ -154,32 +136,19 @@ jobs:
               - '.readthedocs.yaml'
               - 'docs/**'
               - '.github/workflows/docs.yaml'
-            frontend:
-              - 'frontend/**'
-              - '.github/workflows/frontend*'
-            changelog-backend:
-              - 'backend/**'
-            changelog-frontend:
-              - 'frontend/**'
-            changelog-repository:
-              - '.github/**'
-              - '.vscode/**'
-              - 'devops/**'
-              - 'docs/**'
-              - 'docker-compose.yml'
-              - 'README.md'
 
       - name: Test vars
         run: |
           echo "base-tag: ${{ steps.vars.outputs.base-tag }}"
-          echo 'image-name-prefix: ${{ steps.vars.outputs.image-name-prefix }}'
-          echo 'plone-version: ${{ steps.vars.outputs.plone-version }}'
-          echo 'volto-version: ${{ steps.vars.outputs.volto-version }}'
+          echo 'image-name-prefix: ${{ steps.repoplone.outputs.image-name-prefix }}'
+          echo 'plone-version: ${{ steps.repoplone.outputs.backend-version }}'
+          echo 'volto-version: ${{ steps.repoplone.outputs.frontend-volto-version }}'
           echo 'event-name: ${{ github.event_name }}'
           echo 'storybook-deploy: ${{ steps.vars.outputs.storybook-deploy }}'
           echo 'Paths - acceptance: ${{ steps.filter.outputs.acceptance }}'
           echo 'Paths - backend: ${{ steps.filter.outputs.backend }}'
           echo 'Paths - cache: ${{ steps.filter.outputs.cache }}'
+          echo 'Paths - ci: ${{ steps.filter.outputs.ci }}'
           echo 'Paths - devops: ${{ steps.filter.outputs.devops }}'
           echo 'Paths - docs: ${{ steps.filter.outputs.docs }}'
           echo 'Paths - frontend: ${{ steps.filter.outputs.frontend }}'

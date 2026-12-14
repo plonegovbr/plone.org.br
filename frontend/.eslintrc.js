@@ -30,7 +30,7 @@ module.exports = {
           ['@plone/registry', `${coreLocation}/packages/registry/src`],
           [
             '@plonegovbr/site',
-            './packages/site/src',
+            '../packages/site/src',
           ],
           ...addonAliases,
         ],

@@ -10,6 +10,8 @@ on:
       - "backend/**"
       - "devops/**"
       - "frontend/**"
+      - "packages/**"
+      - "repoplone.mk"
       - ".github/workflows/*.yml"
       - "*.md"
       - "*.toml"
@@ -35,6 +37,15 @@ jobs:
     permissions:
       contents: read
       packages: write
+  acceptance:
+    uses: ./.github/workflows/acceptance.yml
+    needs:
+        - config
+    with:
+        node-version: ${{ needs.config.outputs.node-version }}
+        python-version: ${{ needs.config.outputs.python-version }}
+    if: ${{ needs.config.outputs.acceptance == 'true' }}
+
   frontend:
     uses: ./.github/workflows/frontend.yml
     needs:
@@ -59,6 +70,7 @@ jobs:
       - config
       - backend
       - frontend
+      - acceptance
     steps:
       - name: Write report
         run: |
@@ -68,3 +80,4 @@ jobs:
           echo '| config | ${{ needs.config.result }} |' >> $GITHUB_STEP_SUMMARY
           echo '| backend | ${{ needs.backend.result }} |' >> $GITHUB_STEP_SUMMARY
           echo '| frontend | ${{ needs.frontend.result }} |' >> $GITHUB_STEP_SUMMARY
+          echo '| acceptance | ${{ needs.acceptance.result }} |' >> $GITHUB_STEP_SUMMARY

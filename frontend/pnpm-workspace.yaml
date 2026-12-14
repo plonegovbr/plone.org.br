@@ -1,5 +1,8 @@
 packages:
   # all packages in direct subdirs of packages/
   - 'core/packages/*'
+  # The package of this repository that the Volto app uses
+  - '../packages/site'
+  # Add-ons checked out in packages/ by mrs-developer, if any
   - 'packages/*'
-  - 'packages/**/packages/*'
+  - 'packages/*/packages/*'
