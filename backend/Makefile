@@ -23,24 +23,35 @@ ifeq (, $(shell which $(UV) ))
   $(error "UV=$(UV) not found in $(PATH)")
 endif
 
-REPOSITORY_SETTINGS := $(shell uvx repoplone settings dump)
-IMAGE_NAME_PREFIX := $(shell echo '$(REPOSITORY_SETTINGS)' | jq -r '.container_images_prefix')
-IMAGE_NAME_SEPARATOR := -
-IMAGE_NAME_PREFIX_WITH_SEPARATOR := $(IMAGE_NAME_PREFIX)$(IMAGE_NAME_SEPARATOR)
+# Settings of the repository, from repository.toml
+include ../repoplone.mk
+# This folder is the `backend` app
+APP := .apps[] | select(.name == "backend")
+# The add-on the app installs
+ADDON := .packages[] | select(.apps | index("backend"))
 
 IMAGE_TAG=latest
-IMAGE_NAME=$(IMAGE_NAME_PREFIX_WITH_SEPARATOR)backend:$(IMAGE_TAG)
+IMAGE_NAME := $(call setting,$(APP) | .image_name):$(IMAGE_TAG)
+
+BACKEND_FOLDER=$(shell dirname $(realpath $(firstword $(MAKEFILE_LIST))))
+REPOSITORY_FOLDER=$(realpath $(BACKEND_FOLDER)/..)
+
+ADDON_NAME := $(call setting,$(ADDON) | .name)
+ADDON_FOLDER := $(call setting,$(ADDON) | .path)
 
 PLONE_SITE_ID=Plone
-BACKEND_FOLDER=$(shell dirname $(realpath $(firstword $(MAKEFILE_LIST))))
-PYTHON_VERSION := $(shell echo '$(REPOSITORY_SETTINGS)' | jq -r '.backend.python_version')
-PLONE_VERSION := $(shell echo '$(REPOSITORY_SETTINGS)' | jq -r '.backend.base_package_version')
-EXAMPLE_CONTENT_FOLDER := $(shell echo '$(REPOSITORY_SETTINGS)' | jq -r '.backend.code_path')/setuphandlers/examplecontent
-PACKAGE_NAME := $(shell echo '$(REPOSITORY_SETTINGS)' | jq -r '.backend.name')
+PYTHON_VERSION := $(call setting,$(ADDON) | .python_version)
+PLONE_VERSION := $(call setting,$(APP) | .base_package_version)
+EXAMPLE_CONTENT_FOLDER := $(call setting,$(ADDON) | .code_path)/setuphandlers/examplecontent
 
-VENV_FOLDER=$(BACKEND_FOLDER)/.venv
+# The virtual environment is at the root of the repository
+VENV_FOLDER=$(REPOSITORY_FOLDER)/.venv
+export UV_PROJECT_ENVIRONMENT=$(VENV_FOLDER)
 export VIRTUAL_ENV=$(VENV_FOLDER)
 BIN_FOLDER=$(VENV_FOLDER)/bin
+
+# The tests of the add-on write the coverage data here, where the CI reports it
+export COVERAGE_FILE=$(BACKEND_FOLDER)/.coverage
 
 # Environment variables to be exported
 export PYTHONWARNINGS := ignore
@@ -54,7 +65,7 @@ include $(BACKEND_FOLDER)/.env
 export $(shell sed -n -E 's/^([A-Za-z_][A-Za-z0-9_]*)=.*/\1/p' $(BACKEND_FOLDER)/.env)
 endif
 
-all: build
+all: install
 
 # Add the following 'help' target to your Makefile
 # And add help text after each target name starting with '\#\#'
@@ -67,14 +78,10 @@ debug-settings:  ## Debug settings
 	@echo "Virtual Environment: $(VENV_FOLDER)"
 	@echo "PYTHON_VERSION: $(PYTHON_VERSION)"
 	@echo "PLONE_VERSION: $(PLONE_VERSION)"
-	@echo "PACKAGE_NAME: $(PACKAGE_NAME)"
+	@echo "ADDON_NAME: $(ADDON_NAME)"
+	@echo "ADDON_FOLDER: $(ADDON_FOLDER)"
 	@echo "EXAMPLE_CONTENT_FOLDER: $(EXAMPLE_CONTENT_FOLDER)"
 	@echo "IMAGE_NAME: $(IMAGE_NAME)"
-
-mxdev:
-	@echo "$(GREEN)==> Run mxdev to get deps from source$(RESET)"
-	@uvx mxdev[uv] -c mx.ini
-	@rm requirements-mxdev.txt
 
 ############################################
 # Config
@@ -92,7 +99,7 @@ config: instance/etc/zope.ini
 .PHONY: update-constraints
 update-constraints: ## Update backend constraints
 	@echo "$(GREEN)==> Update backend constraints$(RESET)"
-	@uvx repoplone deps constraints
+	@cd $(REPOSITORY_FOLDER) && $(REPOPLONE) deps constraints
 
 .PHONY: sync
 sync: update-constraints ## Sync project dependencies
@@ -100,12 +107,16 @@ sync: update-constraints ## Sync project dependencies
 	@uv sync
 
 .PHONY: install
-install: mxdev sync config ## Install Plone and dependencies
+install: sync config ## Install Plone and dependencies
+
+# Create the virtual environment only when it is missing
+$(VENV_FOLDER):
+	@$(MAKE) sync
 
 .PHONY: clean
 clean: ## Clean installation and instance
 	@echo "$(RED)==> Cleaning environment and build$(RESET)"
-	@rm -rf $(VENV_FOLDER) pyvenv.cfg .installed.cfg instance/etc .venv .pytest_cache .ruff_cache constraints* requirements*
+	@rm -rf $(VENV_FOLDER) pyvenv.cfg .installed.cfg instance/etc .pytest_cache .ruff_cache .coverage constraints* requirements*
 
 .PHONY: remove-data
 remove-data: ## Remove all content
@@ -117,15 +128,15 @@ remove-data: ## Remove all content
 ############################################
 .PHONY: start
 start: $(VENV_FOLDER) instance/etc/zope.ini ## Start a Plone instance on localhost:8080
-	@uv run runwsgi instance/etc/zope.ini
+	@$(BIN_FOLDER)/runwsgi instance/etc/zope.ini
 
 .PHONY: console
 console: $(VENV_FOLDER) instance/etc/zope.ini ## Start a console into a Plone instance
-	@uv run zconsole debug instance/etc/zope.conf
+	@$(BIN_FOLDER)/zconsole debug instance/etc/zope.conf
 
 .PHONY: create-site
 create-site: $(VENV_FOLDER) instance/etc/zope.ini ## Create a new site from scratch
-	@uv run zconsole run instance/etc/zope.conf ./scripts/create_site.py
+	@$(BIN_FOLDER)/zconsole run instance/etc/zope.conf ./scripts/create_site.py
 
 ############################################
 # Example Content
@@ -134,25 +145,33 @@ create-site: $(VENV_FOLDER) instance/etc/zope.ini ## Create a new site from scra
 update-example-content: $(VENV_FOLDER) ## Export example content inside package
 	@echo "$(GREEN)==> Export example content into $(EXAMPLE_CONTENT_FOLDER) $(RESET)"
 	if [ -d $(EXAMPLE_CONTENT_FOLDER)/content ]; then rm -r $(EXAMPLE_CONTENT_FOLDER)/* ;fi
-	@uv run plone-exporter instance/etc/zope.conf $(PLONE_SITE_ID) $(EXAMPLE_CONTENT_FOLDER)
+	@$(BIN_FOLDER)/plone-exporter instance/etc/zope.conf $(PLONE_SITE_ID) $(EXAMPLE_CONTENT_FOLDER)
 
 ############################################
 # QA
 ############################################
+# The backend project (this folder) and the add-on. Each tool runs inside the
+# folder it checks, as pyroma and zpretty read its metadata and `src` folder.
 .PHONY: lint
 lint: ## Check and fix code base according to Plone standards
 	@echo "$(GREEN)==> Lint codebase$(RESET)"
-	@uvx ruff@latest check --fix --config $(BACKEND_FOLDER)/pyproject.toml
-	@uvx pyroma@latest -d .
-	@uvx check-python-versions@latest .
-	@uvx zpretty@latest --check src
+	@for folder in $(BACKEND_FOLDER) $(ADDON_FOLDER); do \
+		(cd $$folder && \
+			uvx ruff@latest check --fix . && \
+			uvx pyroma@latest -d . && \
+			uvx check-python-versions@latest . && \
+			uvx zpretty@latest --check src) || exit 1; \
+	done
 
 .PHONY: format
 format: ## Check and fix code base according to Plone standards
 	@echo "$(GREEN)==> Format codebase$(RESET)"
-	@uvx ruff@latest check --select I --fix --config $(BACKEND_FOLDER)/pyproject.toml
-	@uvx ruff@latest format --config $(BACKEND_FOLDER)/pyproject.toml
-	@uvx zpretty@latest -i src
+	@for folder in $(BACKEND_FOLDER) $(ADDON_FOLDER); do \
+		(cd $$folder && \
+			uvx ruff@latest check --select I --fix . && \
+			uvx ruff@latest format . && \
+			uvx zpretty@latest -i src) || exit 1; \
+	done
 
 ############################################
 # i18n
@@ -160,40 +179,52 @@ format: ## Check and fix code base according to Plone standards
 .PHONY: i18n
 i18n: $(VENV_FOLDER) ## Update locales
 	@echo "$(GREEN)==> Updating locales$(RESET)"
-	@uv run python -m $(PACKAGE_NAME).locales
+	@$(BIN_FOLDER)/python -m $(ADDON_NAME).locales
 
 ############################################
 # Tests
 ############################################
+# The add-on's tests live in packages/plonegovbr.site/tests, the project's in
+# tests/.
 .PHONY: test
-test: $(VENV_FOLDER) ## run tests
-	@uv run pytest
+test: test-addon test-project ## Run the tests of the add-on and of the backend project
+
+.PHONY: test-addon
+test-addon: $(VENV_FOLDER) ## Run the tests of the add-on
+	@echo "$(GREEN)==> Test $(ADDON_NAME)$(RESET)"
+	@cd $(ADDON_FOLDER) && $(BIN_FOLDER)/pytest
+
+.PHONY: test-project
+test-project: $(VENV_FOLDER) ## Run the tests of the backend project
+	@echo "$(GREEN)==> Test the backend project$(RESET)"
+	@cd $(BACKEND_FOLDER) && $(BIN_FOLDER)/pytest
 
 .PHONY: test-coverage
-test-coverage: $(VENV_FOLDER) ## run tests with coverage
-	@uv run pytest --cov=$(PACKAGE_NAME) --cov-report term-missing
+test-coverage: $(VENV_FOLDER) ## Run the tests of the add-on with coverage
+	@cd $(ADDON_FOLDER) && $(BIN_FOLDER)/pytest --cov=$(ADDON_NAME) --cov-report term-missing
 
 ############################################
 # Container images
 ############################################
+# The image builds from the repository root, so it can copy the add-on next to
+# this project.
 .PHONY: build-image
 build-image:  ## Build Container Images
 	@echo "$(GREEN)==> Building image $(IMAGE_NAME) $(RESET)"
-	@docker build . -t $(IMAGE_NAME) --build-arg PYTHON_VERSION=$(PYTHON_VERSION) --progress plain -f Dockerfile
+	@docker build $(REPOSITORY_FOLDER) -t $(IMAGE_NAME) --build-arg PYTHON_VERSION=$(PYTHON_VERSION) --progress plain -f $(BACKEND_FOLDER)/Dockerfile
 
 ############################################
 # Acceptance Tests
 ############################################
+# The acceptance server runs the add-on's own layer, which the Playwright tests
+# reset between tests through RobotRemote.
 .PHONY: acceptance-backend-start
-acceptance-backend-start: ## Start backend acceptance server
-	ZSERVER_HOST=0.0.0.0 ZSERVER_PORT=55001 LISTEN_PORT=55001 APPLY_PROFILES="$(PACKAGE_NAME):default" CONFIGURE_PACKAGES="plone.restapi,plone.volto,plone.volto.cors,$(PACKAGE_NAME)" uv run robot-server plone.app.robotframework.testing.VOLTO_ROBOT_TESTING
-
-.PHONY: acceptance-image-build
-acceptance-image-build:  ## Build Docker Images
-	@docker build . -t $(IMAGE_NAME_PREFIX_WITH_SEPARATOR)backend-acceptance:$(IMAGE_TAG) -f Dockerfile.acceptance --build-arg PLONE_VERSION=$(PLONE_VERSION) --build-arg PYTHON_VERSION=$(PYTHON_VERSION)
+acceptance-backend-start: $(VENV_FOLDER) ## Start backend acceptance server
+	ZSERVER_HOST=0.0.0.0 ZSERVER_PORT=55001 $(BIN_FOLDER)/robot-server $(ADDON_NAME).testing.ACCEPTANCE_TESTING
 
 ############################################
 # Plone CLI
 ############################################
+# plonecli reads bobtemplate.cfg, in the add-on's folder
 add: $(VENV_FOLDER)
-	@uvx plonecli add $(filter-out $@,$(MAKECMDGOALS))
+	@cd $(ADDON_FOLDER) && uvx plonecli add $(filter-out $@,$(MAKECMDGOALS))

@@ -3,3 +3,5 @@ node_modules
 /core
 /public
 *.mo
+# The virtual environment of the backend project lives at the root
+.venv/

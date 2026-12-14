@@ -1,0 +1,15 @@
+<configure
+    xmlns="http://namespaces.zope.org/zope"
+    xmlns:genericsetup="http://namespaces.zope.org/genericsetup"
+    i18n_domain="project"
+    >
+
+  <genericsetup:registerProfile
+      name="default"
+      title="Plone Brasil (projeto): Instalação"
+      description="Instala o plonegovbr.site no site de desenvolvimento."
+      provides="Products.GenericSetup.interfaces.EXTENSION"
+      directory="profiles/default"
+      />
+
+</configure>

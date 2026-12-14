@@ -76,18 +76,24 @@ And... you're all set! Your Plone site is up and running locally! 🚀
 
 ## Project structure 🏗️
 
-This monorepo consists of the following distinct sections:
+This monorepo follows the [repoplone](https://github.com/plone/repoplone) 2.x layout: the packages live in `packages/`, apart from the apps that develop them and build the images.
 
-- **backend**: Houses the API and Plone installation, utilizing pip instead of buildout, and includes a policy package named plonegovbr.site.
-- **frontend**: Contains the React (Volto) package.
+- **packages/plonegovbr.site**: The Plone add-on of the site (content types, behaviors, setup and example content), with its tests.
+- **packages/site**: The Volto add-on of the site, `@plonegovbr/site`.
+- **backend**: The backend project, which installs `plonegovbr.site` with uv. It holds the lock file, the Plone constraints, the `Dockerfile` and the configuration of the local instance. The virtual environment lives in `.venv`, at the root of the repository.
+- **frontend**: The Volto app, which installs `@plonegovbr/site`. It holds the pnpm workspace, the lockfile, the `Dockerfile` and the Playwright acceptance tests.
 - **devops**: Encompasses Docker stack, Ansible playbooks, and cache settings.
-- **docs**: Scaffold for writing documentation for your project.
+
+The `repository.toml` file, at the root, describes the apps and the packages.
+The Makefiles and the workflows read the versions, paths and image names from it.
+The images build from the repository root (`docker build . -f backend/Dockerfile`), to copy the packages from `packages/`.
 
 ### Why this structure? 🤔
 
 - All necessary codebases to run the site are contained within the repository (excluding existing add-ons for Plone and React).
-- Specific GitHub Workflows are triggered based on changes in each codebase (refer to .github/workflows).
-- Simplifies the creation of Docker images for each codebase.
+- Each package has its own changelog and news fragments (`news/`), and `repoplone` builds the repository changelog from them.
+- Specific GitHub Workflows are triggered based on changes in each app and its packages (refer to .github/workflows).
+- Simplifies the creation of Docker images for each app.
 - Demonstrates Plone installation/setup without buildout.
 
 ## Code quality assurance 🧐
@@ -108,7 +114,7 @@ make format
 
 | Section | Tool | Description | Configuration |
 | --- | --- | --- | --- |
-| backend | Ruff | Python code formatting, imports sorting  | [`backend/pyproject.toml`](./backend/pyproject.toml) |
+| backend | Ruff | Python code formatting, imports sorting  | [`backend/pyproject.toml`](./backend/pyproject.toml), [`packages/plonegovbr.site/pyproject.toml`](./packages/plonegovbr.site/pyproject.toml) |
 | backend | `zpretty` | XML and ZCML formatting  | -- |
 | frontend | ESLint | Fixes most common frontend issues | [`frontend/.eslintrc.js`](.frontend/.eslintrc.js) |
 | frontend | prettier | Format JS and Typescript code  | [`frontend/.prettierrc`](.frontend/.prettierrc) |
@@ -125,7 +131,7 @@ make lint
 
 | Section | Tool | Description | Configuration |
 | --- | --- | --- | --- |
-| backend | Ruff | Checks code formatting, imports sorting  | [`backend/pyproject.toml`](./backend/pyproject.toml) |
+| backend | Ruff | Checks code formatting, imports sorting  | [`backend/pyproject.toml`](./backend/pyproject.toml), [`packages/plonegovbr.site/pyproject.toml`](./packages/plonegovbr.site/pyproject.toml) |
 | backend | Pyroma | Checks Python package metadata  | -- |
 | backend | check-python-versions | Checks Python version information  | -- |
 | backend | `zpretty` | Checks XML and ZCML formatting  | -- |

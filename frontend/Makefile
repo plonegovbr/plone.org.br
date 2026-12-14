@@ -19,20 +19,24 @@ GREEN=`tput setaf 2`
 RESET=`tput sgr0`
 YELLOW=`tput setaf 3`
 
-REPOSITORY_SETTINGS := $(shell uvx repoplone settings dump)
+# Settings of the repository, from repository.toml
+include ../repoplone.mk
+# This folder is the `frontend` app
+APP := .apps[] | select(.name == "frontend")
+# The add-on the app installs
+ADDON := .packages[] | select(.apps | index("frontend"))
 
-VOLTO_VERSION := $(shell echo '$(REPOSITORY_SETTINGS)' | jq -r '.frontend.volto_version')
-PLONE_VERSION := $(shell echo '$(REPOSITORY_SETTINGS)' | jq -r '.backend.base_package_version')
+# The image builds from the repository root, so it can copy the add-on in
+# `packages/` next to this app.
+REPOSITORY_FOLDER := $(realpath $(CURRENT_DIR)/..)
+
+VOLTO_VERSION := $(call setting,$(APP) | .volto_version)
+PLONE_VERSION := $(call setting,.apps[] | select(.name == "backend") | .base_package_version)
 
 DOCKER_IMAGE=plone/server-dev:${PLONE_VERSION}
-DOCKER_IMAGE_ACCEPTANCE=plone/server-acceptance:${PLONE_VERSION}
 
-ADDON_NAME := $(shell echo '$(REPOSITORY_SETTINGS)' | jq -r '.frontend.name')
-IMAGE_NAME_PREFIX := $(shell echo '$(REPOSITORY_SETTINGS)' | jq -r '.container_images_prefix')
-IMAGE_NAME_SEPARATOR := -
-IMAGE_NAME_PREFIX_WITH_SEPARATOR := $(IMAGE_NAME_PREFIX)$(IMAGE_NAME_SEPARATOR)
-
-IMAGE_NAME=$(IMAGE_NAME_PREFIX_WITH_SEPARATOR)frontend
+ADDON_NAME := $(call setting,$(ADDON) | .name)
+IMAGE_NAME := $(call setting,$(APP) | .image_name)
 IMAGE_TAG=latest
 
 
@@ -44,6 +48,7 @@ help: ## Show this help
 debug-settings:  ## Debug settings
 	@echo "VOLTO_VERSION: $(VOLTO_VERSION)"
 	@echo "PLONE_VERSION: $(PLONE_VERSION)"
+	@echo "ADDON_NAME: $(ADDON_NAME)"
 	@echo "IMAGE_NAME: $(IMAGE_NAME)"
 
 # Dev Helpers
@@ -110,7 +115,7 @@ test: ## Run unit tests
 .PHONY: ci-test
 ci-test: ## Run unit tests in CI
 	# Unit Tests need the i18n to be built
-	VOLTOCONFIG=$(pwd)/volto.config.js pnpm --filter @plone/volto i18n
+	VOLTOCONFIG=$(CURRENT_DIR)/volto.config.js pnpm --filter @plone/volto i18n
 	CI=1 pnpm run test --passWithNoTests
 
 .PHONY: backend-docker-start
@@ -131,30 +136,40 @@ storybook-build: ## Build Storybook
 	pnpm run storybook-build -o $(CURRENT_DIR)/.storybook-build
 
 ## Acceptance
+# The acceptance backend is the backend app's, with the add-on's own layer.
+# The frontend runs in seamless mode, as in production: its server proxies
+# ++api++ to the acceptance backend, whose layer has a virtual host monster.
+ACCEPTANCE_PROXY_TO := http://localhost:55001/plone
+API_PATH := http://127.0.0.1:55001/plone
+
 .PHONY: acceptance-frontend-dev-start
 acceptance-frontend-dev-start: ## Start acceptance frontend in development mode
-	RAZZLE_API_PATH=http://127.0.0.1:55001/plone pnpm start
+	RAZZLE_DEV_PROXY_API_PATH=$(ACCEPTANCE_PROXY_TO) pnpm start
 
 .PHONY: acceptance-frontend-prod-start
 acceptance-frontend-prod-start: ## Start acceptance frontend in production mode
-	RAZZLE_API_PATH=http://127.0.0.1:55001/plone pnpm build && pnpm start:prod
+	pnpm build && RAZZLE_DEV_PROXY_API_PATH=$(ACCEPTANCE_PROXY_TO) pnpm start:prod
 
 .PHONY: acceptance-backend-start
 acceptance-backend-start: ## Start backend acceptance server
-	docker run -it --rm -p 55001:55001 $(DOCKER_IMAGE_ACCEPTANCE)
+	$(MAKE) -C $(CURRENT_DIR)/../backend acceptance-backend-start
 
 .PHONY: ci-acceptance-backend-start
 ci-acceptance-backend-start: ## Start backend acceptance server in headless mode for CI
-	docker run -i --rm -p 55001:55001 $(DOCKER_IMAGE_ACCEPTANCE)
+	$(MAKE) -C $(CURRENT_DIR)/../backend acceptance-backend-start
+
+.PHONY: install-acceptance
+install-acceptance: ## Install the Playwright browsers used by the acceptance tests
+	pnpm exec playwright install --with-deps chromium
 
 .PHONY: acceptance-test
-acceptance-test: ## Start Cypress in interactive mode
-	pnpm --filter @plone/volto exec cypress open --config-file $(CURRENT_DIR)/cypress.config.js --config specPattern=$(CURRENT_DIR)'/cypress/tests/**/*.{js,jsx,ts,tsx}'
+acceptance-test: ## Start the acceptance tests in interactive (UI) mode
+	API_PATH="$(API_PATH)" pnpm exec playwright test --ui
 
 .PHONY: ci-acceptance-test
-ci-acceptance-test: ## Run cypress tests in headless mode for CI
-	pnpm --filter @plone/volto exec cypress run --config-file $(CURRENT_DIR)/cypress.config.js --config specPattern=$(CURRENT_DIR)'/cypress/tests/**/*.{js,jsx,ts,tsx}'
+ci-acceptance-test: ## Run the acceptance tests in headless mode for CI
+	API_PATH="$(API_PATH)" PLAYWRIGHT_HTML_OPEN=never pnpm exec playwright test --reporter=list,html
 
 .PHONY: build-image
 build-image:  ## Build Docker Image
-	@DOCKER_BUILDKIT=1 docker build . -t $(IMAGE_NAME):$(IMAGE_TAG) -f Dockerfile --build-arg VOLTO_VERSION=$(VOLTO_VERSION)
+	@DOCKER_BUILDKIT=1 docker build $(REPOSITORY_FOLDER) -t $(IMAGE_NAME):$(IMAGE_TAG) -f $(CURRENT_DIR)/Dockerfile --build-arg VOLTO_VERSION=$(VOLTO_VERSION)

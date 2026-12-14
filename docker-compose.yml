@@ -33,7 +33,9 @@ services:
       - --api
   frontend:
     build:
-      context: ./frontend
+      # The images build from the repository root, to copy the add-on in packages/
+      context: .
+      dockerfile: frontend/Dockerfile
       args:
         - VOLTO_VERSION=${VOLTO_VERSION}
     environment:
@@ -54,7 +56,9 @@ services:
 
   backend:
     build:
-      context: ./backend
+      # The images build from the repository root, to copy the add-on in packages/
+      context: .
+      dockerfile: backend/Dockerfile
       args:
         - PLONE_VERSION=${PLONE_VERSION}
     environment:

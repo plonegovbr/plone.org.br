@@ -25,14 +25,52 @@ on:
 
 jobs:
 
+  # The backend project in `backend` and the add-on in
+  # `packages/plonegovbr.site`. The reusable backend-lint workflow checks one
+  # folder, so the checks run here, in a matrix.
   lint:
-    name: "Backend: Lint"
-    uses: plone/meta/.github/workflows/backend-lint.yml@2.x
-    with:
-      python-version: ${{ inputs.python-version }}
-      plone-version: ${{ inputs.plone-version }}
-      working-directory: ${{ inputs.working-directory }}
+    name: "Backend: Lint ${{ matrix.folder }}"
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        folder: ['backend', 'packages/plonegovbr.site']
+    defaults:
+      run:
+        working-directory: ${{ matrix.folder }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
+      - name: Setup uv
+        uses: plone/meta/.github/actions/setup_uv@2.x
+        with:
+          python-version: ${{ inputs.python-version }}
+          working-directory: ${{ matrix.folder }}
+
+      - name: Check formatting
+        if: ${{ success() || failure() }}
+        run: uvx ruff@latest format --diff
+
+      - name: Check lint
+        if: ${{ success() || failure() }}
+        run: uvx ruff@latest check --diff
+
+      - name: Check XML / ZCML
+        if: ${{ success() || failure() }}
+        run: uvx zpretty@latest --check src
+
+      - name: Check Package Metadata
+        if: ${{ success() || failure() }}
+        run: uvx pyroma@latest -d .
+
+      - name: Check Python Versions
+        if: ${{ success() || failure() }}
+        run: uvx check-python-versions@latest .
+
+  # `make test` runs the tests of the add-on and of the backend project
   test:
     name: "Backend: Test"
     uses: plone/meta/.github/workflows/backend-pytest.yml@2.x
@@ -41,6 +79,7 @@ jobs:
       plone-version: ${{ inputs.plone-version }}
       working-directory: ${{ inputs.working-directory }}
 
+  # `make test-coverage` writes the coverage data to backend/.coverage
   coverage:
     name: "Backend: Coverage"
     uses: plone/meta/.github/workflows/backend-pytest-coverage.yml@2.x
@@ -63,7 +102,10 @@ jobs:
       base-tag: ${{ inputs.base-tag }}
       image-name-prefix: ${{ inputs.image-name-prefix }}
       image-name-suffix: ${{ inputs.image-name-suffix }}
-      working-directory: ${{ inputs.working-directory }}
+      # The image builds from the repository root, to copy the add-on in
+      # packages/ next to the backend project.
+      working-directory: "."
+      dockerfile: ${{ inputs.working-directory }}/Dockerfile
       build-args: |
         PYTHON_VERSION=${{ inputs.python-version }}
       push: ${{ github.event_name != 'pull_request' }}

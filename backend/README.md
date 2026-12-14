@@ -1,87 +1,27 @@
-# plonegovbr.site
+# Backend
 
-Site da comunidade brasileira de Plone
+Projeto backend do site da comunidade brasileira de Plone.
+É um projeto uv chamado `project` que instala o add-on `plonegovbr.site`, de [`packages/plonegovbr.site`](../packages/plonegovbr.site), por uma *path source*.
 
-## Features
+Ele guarda o lock file (`uv.lock`), as constraints da versão do Plone (`make update-constraints` as escreve em `pyproject.toml`), os grupos de dependências de teste e de contêiner, o `Dockerfile`, o script de criação do site e a configuração da instância local (`instance.yaml`).
 
-TODO: List our awesome features
+## Comandos
 
-## Installation
-
-Install plonegovbr.site with uv.
-
-```shell
-uv add plonegovbr.site
-```
-
-Create the Plone site.
+Rode estes comandos nesta pasta.
+O ambiente virtual é o `.venv` da raiz do repositório.
 
 ```shell
-make create-site
+make install                # Instala as dependências e cria a configuração da instância
+make create-site            # Cria o site Plone, com o conteúdo de exemplo
+make start                  # Inicia o Plone em http://localhost:8080
+make test                   # Roda os testes do add-on e os do projeto
+make lint                   # Verifica o projeto e o add-on
+make format                 # Formata o projeto e o add-on
+make add <template_name>    # Acrescenta um subtemplate do bobtemplates.plone ao add-on
 ```
 
-## Contribute
-
-- [Issue tracker](https://github.com/plonegovbr/plone.org.br/issues)
-- [Source code](https://github.com/plonegovbr/plone.org.br/)
-
-### Prerequisites ✅
-
--   An [operating system](https://6.docs.plone.org/install/create-project-cookieplone.html#prerequisites-for-installation) that runs all the requirements mentioned.
--   [uv](https://6.docs.plone.org/install/create-project-cookieplone.html#uv)
--   [Make](https://6.docs.plone.org/install/create-project-cookieplone.html#make)
--   [Git](https://6.docs.plone.org/install/create-project-cookieplone.html#git)
--   [Docker](https://docs.docker.com/get-started/get-docker/) (optional)
-
-### Installation 🔧
-
-1.  Clone this repository.
-
-    ```shell
-    git clone git@github.com:plonegovbr/plone.org.br.git
-    cd plone.org.br/backend
-    ```
-
-2.  Install this code base.
-
-    ```shell
-    make install
-    ```
-
-
-### Add features using `plonecli` or `bobtemplates.plone`
-
-This package provides markers as strings (`<!-- extra stuff goes here -->`) that are compatible with [`plonecli`](https://github.com/plone/plonecli) and [`bobtemplates.plone`](https://github.com/plone/bobtemplates.plone).
-These markers act as hooks to add all kinds of features through subtemplates, including behaviors, control panels, upgrade steps, or other subtemplates from `bobtemplates.plone`.
-`plonecli` is a command line client for `bobtemplates.plone`, adding autocompletion and other features.
-
-To add a feature as a subtemplate to your package, use the following command pattern.
+A imagem é construída a partir da raiz do repositório, para copiar o add-on ao lado do projeto:
 
 ```shell
-make add <template_name>
+make build-image
 ```
-
-For example, you can add a content type to your package with the following command.
-
-```shell
-make add content_type
-```
-
-You can add a behavior with the following command.
-
-```shell
-make add behavior
-```
-
-```{seealso}
-You can check the list of available subtemplates in the [`bobtemplates.plone` `README.md` file](https://github.com/plone/bobtemplates.plone/?tab=readme-ov-file#provided-subtemplates).
-See also the documentation of [Mockup and Patternslib](https://6.docs.plone.org/classic-ui/mockup.html) for how to build the UI toolkit for Classic UI.
-```
-
-## License
-
-The project is licensed under GPLv2.
-
-## Credits and acknowledgements 🙏
-
-Generated using [Cookieplone (2.0.0)](https://github.com/plone/cookieplone) and [cookieplone-templates (db76a81)](https://github.com/plone/cookieplone-templates/commit/db76a81d89db7ed23d6873e5323bdbfc63cd6197) on 2026-09-21 10:28:46.440311. A special thanks to all contributors and supporters!

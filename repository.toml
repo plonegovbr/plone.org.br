@@ -1,5 +1,10 @@
+spec_version = "2"
+
 [repository]
 name = "plone.org.br"
+description = "Site da comunidade brasileira de Plone."
+issues_url = "https://github.com/plonegovbr/plone.org.br/issues"
+keywords = ["Plone", "Volto", "PloneGov-BR", "comunidade"]
 changelog = "CHANGELOG.md"
 version = "version.txt"
 version_format = "calver"
@@ -10,23 +15,48 @@ compose = ["docker-compose.yml"]
 section = "Project"
 settings = "towncrier.toml"
 
-[backend.package]
-name = "plonegovbr.site"
+# The apps that develop the packages and build the images
+[[app]]
+name = "backend"
+type = "python-plone"
 path = "backend"
-code_path = "src/plonegovbr/site"
-changelog = "backend/CHANGELOG.md"
-towncrier_settings = "backend/pyproject.toml"
 base_package = "Products.CMFPlone"
-publish = false
+changelog_package = "plonegovbr.site"
 
-[frontend.package]
-name = "@plonegovbr/site"
-path = "frontend/packages/site"
-code_path = "src"
-changelog = "frontend/packages/site/CHANGELOG.md"
-towncrier_settings = "frontend/packages/site/towncrier.toml"
+[[app]]
+name = "frontend"
+type = "node-volto"
+path = "frontend"
 base_package = "@plone/volto"
-publish = false
+changelog_package = "@plonegovbr/site"
+
+# The packages, each in packages/, and the apps that install them
+[[package]]
+type = "python-plone"
+name = "plonegovbr.site"
+path = "packages/plonegovbr.site"
+code_path = "src/plonegovbr/site"
+changelog = "packages/plonegovbr.site/CHANGELOG.md"
+# Keep the headings of the repository changelog
+towncrier.section = "Backend"
+towncrier.settings = "packages/plonegovbr.site/pyproject.toml"
+apps = ["backend"]
+
+[package.publishing]
+mode = "none"
+
+[[package]]
+type = "node-volto"
+name = "@plonegovbr/site"
+path = "packages/site"
+code_path = "src"
+changelog = "packages/site/CHANGELOG.md"
+towncrier.section = "Frontend"
+towncrier.settings = "packages/site/towncrier.toml"
+apps = ["frontend"]
+
+[package.publishing]
+mode = "none"
 
 [cookieplone]
 template = "project"

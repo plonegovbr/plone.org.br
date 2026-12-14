@@ -1,0 +1,40 @@
+# The images build from the repository root, so they can copy the add-ons in
+# `packages/` next to their app: `docker build . -f <app>/Dockerfile`.
+# Leave out what a clean checkout does not have.
+
+# Repository
+.git
+.github
+.vscode
+devops
+news
+
+# Python
+.venv
+**/.venv
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+**/.ruff_cache
+**/.mypy_cache
+**/.mxdev_cache
+**/*.egg-info
+**/.coverage
+backend/instance
+backend/data
+
+# Local settings
+**/.env
+
+# Node
+**/node_modules
+**/build
+frontend/core
+frontend/cache
+frontend/packages
+frontend/.storybook-build
+frontend/playwright-report
+frontend/acceptance/results
+
+# Logs
+**/*.log
